@@ -653,6 +653,8 @@ card when expansion is on).
 | U | Paste with tracking parameters stripped |
 | M | 2+ selected: merge into a new top item. Otherwise: paste as Markdown link |
 | P | Paste as plain text. 2+ selected: also add the plain merge as a new top item |
+| I | 2+ selected: as Enter, but the selection is pasted in the opposite order (bottom of the list first). With one item selected the key is typed into the search field |
+| Y | 2+ selected: as P, in the opposite order. With one item selected the key is typed into the search field |
 | H | Paste HTML as plain text |
 | E | Edit, then paste (history unchanged) |
 | X | Edit, then save as a new item |

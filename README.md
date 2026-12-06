@@ -59,7 +59,9 @@ In the overlay (press `?` or `F1` for the in-app sheet):
   time (~0.2 s each), each with all its own formats, the line break written into the item's own
   paste (never as a paste of its own, which some targets dropped), and your clipboard is restored
   afterwards;
-  `Ctrl+Enter`/`P` plain text; `U` strips tracking parameters from a URL; `M` Markdown link
+  `Ctrl+Enter`/`P` plain text; with 2+ selected, `I` pastes them in the opposite order (bottom of the
+  list first; everything else as `Enter`) and `Y` the same as plain text (as `P`), while `Enter`
+  and `P` paste top to bottom, the order the list shows; `U` strips tracking parameters from a URL; `M` Markdown link
   (2+ selected: merge into a new item); `H` HTML as plain text; `E` edit then paste;
   `X` edit then save as a new item; `Z` Excel fill (2+ selected); `Delete` removes.
 * Single-letter commands apply while the *list* has focus; press `Ctrl+F` first to search
@@ -132,6 +134,7 @@ redirection for that Remote Desktop / Azure Virtual Desktop connection (Local Re
 | History (DPAPI-encrypted, CLP4) | `%APPDATA%\clip4\history.dat` (+ `history.dat.bak`) |
 | Large payloads (>= 256 KB, DPAPI-encrypted one by one) | `%APPDATA%\clip4\blobs\<sha1>` |
 | Settings | `HKCU\Software\clip4` |
+| Start with Windows | Task Scheduler task `clip4 startup <your user SID>` |
 | Snippets | `HKCU\Software\clip4\Snippets` |
 | Log (1 MB x 3, never contains clipboard content) | `%LOCALAPPDATA%\clip4\clip4.log` |
 | Crash dumps | `%LOCALAPPDATA%\clip4\crash\` |
@@ -148,7 +151,8 @@ are imported automatically, once).
 
 Developer sandbox: `set CLIP4_PROFILE=name` before starting redirects every file, registry
 key and the single-instance mutex to a private sandbox (`%TEMP%\clip4-name`,
-`HKCU\Software\clip4-name`), and disables the clip2 import. The integration tests use it.
+`HKCU\Software\clip4-name`), and disables the clip2 import and "Start with Windows". The
+integration tests use it.
 
 ## Architecture (spec section 5)
 
@@ -167,6 +171,14 @@ paging and scrolling.
 
 Notes on deliberate choices:
 
+* **Start with Windows is a scheduled task, not a `Run` entry** (deviation from spec 16.5). The
+  manifest requires administrator, and Windows does not start such a program from the `Run` key at
+  sign-in. The task starts clip4 with the highest privileges and no prompt, on battery too, with no
+  time limit. A `Run` entry left by an earlier version that names this `clip4.exe` is turned into
+  the task at startup. The task keeps the path it was created with: after moving `clip4.exe`, untick
+  and tick the option. **Keep `clip4.exe` where only administrators can write** (such as
+  `C:\Program Files\clip4`): any program that can replace it runs as administrator at your next
+  sign-in.
 * **OLE sources are read without holding the clipboard lock** (deviation from spec 6.2's letter,
   in service of its rule 18.1). When the clipboard holds a live OLE data object (`"DataObject"`:
   DBeaver/Java, Office, .NET apps, ...) every read is a cross-process render that can take

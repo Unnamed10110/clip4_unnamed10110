@@ -545,10 +545,11 @@ fn draw_footer(st: &State, gf: &Gfx, pid: PaneId, g: &Geo) {
     }
 }
 
-const SHEET: [(&str, &str); 20] = [
+// 19 rows is what fits at the default size (UI font 16, pane height 520); a longer list loses its
+// last rows. Rows that belong together share a line.
+const SHEET: [(&str, &str); 19] = [
     ("↑ ↓  PgUp PgDn  Home End", "Move selection"),
-    ("Shift + ↑ ↓", "Extend selection"),
-    ("Ctrl + Click", "Toggle in selection"),
+    ("Shift + ↑ ↓ · Ctrl + Click", "Extend / toggle selection"),
     ("Enter · Double-click", "Paste"),
     ("Ctrl + Enter", "Paste as plain text"),
     ("Tab", "Switch main / pinned"),
@@ -559,13 +560,13 @@ const SHEET: [(&str, &str); 20] = [
     ("U", "Paste, tracking removed"),
     ("M", "Merge (2+) / Markdown link"),
     ("P", "Plain text (2+: add merged)"),
+    ("I · Y  (2+)", "Paste reversed · Y: plain text"),
     ("H", "HTML as plain text"),
     ("E", "Edit, then paste"),
     ("X", "Edit, save as new item"),
     ("Z", "Excel fill (2+)"),
     ("A  (Snippets)", "Add snippet"),
-    ("? · F1", "This sheet"),
-    ("Esc", "Close"),
+    ("? · F1 · Esc", "This sheet · close"),
 ];
 
 fn draw_sheet(st: &State, gf: &Gfx, g: &Geo) {

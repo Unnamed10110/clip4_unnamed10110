@@ -17,6 +17,7 @@ pub mod settings;
 pub mod sha1;
 pub mod snippets_store;
 pub mod sound;
+pub mod startup;
 pub mod tray;
 pub mod uia;
 pub mod util;

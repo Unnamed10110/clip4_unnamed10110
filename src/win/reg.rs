@@ -72,6 +72,17 @@ impl Key {
         }
     }
 
+    /// First byte of a `REG_BINARY` value of up to 64 bytes.
+    pub fn first_byte(&self, name: &str) -> Option<u8> {
+        let n = wide(name);
+        let mut ty = REG_VALUE_TYPE(0);
+        let mut data = [0u8; 64];
+        let mut len = data.len() as u32;
+        // SAFETY: buffer sized as declared.
+        let r = unsafe { RegQueryValueExW(self.0, pcw(&n), None, Some(&mut ty), Some(data.as_mut_ptr()), Some(&mut len)) };
+        (r == ERROR_SUCCESS && ty == REG_BINARY && len > 0).then_some(data[0])
+    }
+
     pub fn set_string(&self, name: &str, v: &str) -> bool {
         let n = wide(name);
         let w = wide(v);

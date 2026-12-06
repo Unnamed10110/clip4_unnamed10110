@@ -8,6 +8,7 @@ use crate::theme::{self, Overrides, Rgb, PRESETS};
 use crate::win::app::App;
 use crate::win::gfx::Gfx;
 use crate::win::settings::{self, Action, Hotkey, Settings, ACTIONS, FOLLOW, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN};
+use crate::win::startup;
 use crate::win::util::{pcw, wide};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -275,7 +276,7 @@ impl SettingsDlg {
         send(self.usize_.get(), CB_SETCURSEL, s.ui_size.clamp(10, 28) as usize - 10, 0);
         set_check(self.expand.get(), s.expand_selected);
         set_check(self.sound.get(), s.sound);
-        set_check(self.startup.get(), settings::startup_enabled());
+        set_check(self.startup.get(), startup::startup_enabled());
         set_check(self.nonblocking.get(), settings::nonblocking());
         self.refresh_colors(&s);
     }
@@ -429,7 +430,9 @@ impl SettingsDlg {
         });
         app.settings.borrow().save();
         set_text(self.hist.get(), &d.max_items.to_string());
-        settings::set_startup(false);
+        if let Err(e) = startup::set_startup(false) {
+            app.notice("clip4", &e);
+        }
         settings::set_nonblocking(true);
         self.sync(app);
     }
@@ -502,7 +505,13 @@ impl Dlg for SettingsDlg {
                         });
                         app.settings.borrow().save();
                     }
-                    ID_STARTUP => settings::set_startup(is_checked(self.startup.get())),
+                    ID_STARTUP => {
+                        if let Err(e) = startup::set_startup(is_checked(self.startup.get())) {
+                            message_box(h, &e, "clip4", MB_OK | MB_ICONWARNING);
+                            // Show what is really set.
+                            set_check(self.startup.get(), startup::startup_enabled());
+                        }
+                    }
                     ID_NONBLOCKING => settings::set_nonblocking(is_checked(self.nonblocking.get())),
                     ID_DEFAULTS => self.defaults(app),
                     ID_CLEAR => self.clear_history(app, h),

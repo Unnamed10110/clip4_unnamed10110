@@ -24,6 +24,10 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 pub enum Cmd {
     Paste,
     PastePlain,
+    /// `Paste` with a multi-selection in the opposite order (key I).
+    PasteReversed,
+    /// `PastePlain` with a multi-selection in the opposite order (key Y).
+    PastePlainReversed,
     CleanUrl,
     Markdown,
     HtmlText,
@@ -54,6 +58,15 @@ fn html_escape(s: &str) -> String {
 /// Text of an item for plain operations.
 fn text_of(it: &Item) -> Option<String> {
     it.text().filter(|t| !t.is_empty())
+}
+
+/// The order a command pastes the selection in. The selection comes top-to-bottom as the list shows
+/// it; the reversed commands (I, Y) paste it bottom-to-top.
+fn paste_order(c: Cmd, mut items: Vec<Item>) -> Vec<Item> {
+    if matches!(c, Cmd::PasteReversed | Cmd::PastePlainReversed) {
+        items.reverse();
+    }
+    items
 }
 
 /// Merged payloads for 2+ text items (spec 12.3): Unicode joined with CRLF, RTF paragraphs, HTML <br>.
@@ -213,12 +226,12 @@ impl App {
             }
             return;
         }
-        let items = self.picked_items();
+        let items = paste_order(c, self.picked_items());
         if items.is_empty() && !matches!(c, Cmd::ClearList) {
             return;
         }
         match c {
-            Cmd::Paste => {
+            Cmd::Paste | Cmd::PasteReversed => {
                 if items.len() == 1 {
                     let it = &items[0];
                     self.submit_paste(it.formats.clone(), it.text(), false);
@@ -226,7 +239,7 @@ impl App {
                     self.multi_paste(&items);
                 }
             }
-            Cmd::PastePlain => {
+            Cmd::PastePlain | Cmd::PastePlainReversed => {
                 if items.len() >= 2 {
                     let texts: Vec<String> = items.iter().map(|i| text_of(i).unwrap_or_default()).collect();
                     let merged = transform::merge_unicode(&texts);
@@ -617,6 +630,24 @@ mod tests {
         let big = vec![text("hello"), (FormatKey::reg(FMT_HTML), Payload::OnDisk { sha1: [0; 20], len: 300_000 })];
         assert!(with_line_break(&big).is_none());
         assert!(with_line_break(&vec![html("x")]).is_none(), "no text, no break");
+    }
+
+    #[test]
+    fn the_reversed_commands_paste_the_selection_bottom_to_top() {
+        let items = vec![item(vec![text("one")]), item(vec![text("two")]), item(vec![text("three")])];
+        let texts = |v: &[Item]| v.iter().filter_map(text_of).collect::<Vec<_>>();
+        assert_eq!(texts(&paste_order(Cmd::Paste, items.clone())), ["one", "two", "three"]);
+        assert_eq!(texts(&paste_order(Cmd::PastePlain, items.clone())), ["one", "two", "three"]);
+        let rev = paste_order(Cmd::PasteReversed, items.clone());
+        assert_eq!(texts(&rev), ["three", "two", "one"]);
+        assert_eq!(texts(&paste_order(Cmd::PastePlainReversed, items.clone())), ["three", "two", "one"]);
+        // What actually gets pasted follows that order, in both the merged and the one-by-one path.
+        assert_eq!(unicode_of(&merged_formats(&rev)), "three\r\ntwo\r\none");
+        let steps = sequence_steps(&rev);
+        assert_eq!([unicode_of(&steps[0]), unicode_of(&steps[1]), unicode_of(&steps[2])], ["three\r\n", "two\r\n", "one"]);
+        // A single item, and other commands, are untouched.
+        assert_eq!(texts(&paste_order(Cmd::PasteReversed, items[..1].to_vec())), ["one"]);
+        assert_eq!(texts(&paste_order(Cmd::Merge, items)), ["one", "two", "three"]);
     }
 
     #[test]

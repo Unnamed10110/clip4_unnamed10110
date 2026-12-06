@@ -12,7 +12,7 @@ use super::paste::Paster;
 use super::settings::{self, Action, Settings, ACTIONS};
 use super::util::*;
 use super::worker::{self, IoTask, Workers};
-use super::{crash, hook, sound, tray};
+use super::{crash, hook, sound, startup, tray};
 use crate::model::*;
 use crate::snippets_fmt::Snippet;
 use crate::store::{AddOutcome, Store};
@@ -235,6 +235,7 @@ impl App {
         worker::set_capture_owner(ui);
 
         tray::add(hwnd, "clip4");
+        startup::migrate_run_entry();
         self.add_listener();
         self.register_hotkeys();
         hook::start(ui);
@@ -635,7 +636,7 @@ impl App {
                 let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, pcw(&t));
             }
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-            add(menu, IDM_STARTUP, "Start with Windows", settings::startup_enabled());
+            add(menu, IDM_STARTUP, "Start with Windows", startup::startup_enabled());
             add(menu, IDM_EXPAND, "Expand selected item", self.settings.borrow().expand_selected);
             add(menu, IDM_SETTINGS, "Settings", false);
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
@@ -657,7 +658,11 @@ impl App {
             IDM_SHOW => self.overlay.toggle(self, Scope::History),
             IDM_COPY_FOCUSED => self.copy_from_focused(),
             IDM_MANAGE_SNIPPETS => super::dialogs::manage_snippets(self),
-            IDM_STARTUP => settings::set_startup(!settings::startup_enabled()),
+            IDM_STARTUP => {
+                if let Err(e) = startup::set_startup(!startup::startup_enabled()) {
+                    self.notice("clip4", &e);
+                }
+            }
             IDM_EXPAND => {
                 let mut s = self.settings.borrow().clone();
                 s.expand_selected = !s.expand_selected;

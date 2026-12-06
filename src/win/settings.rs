@@ -20,7 +20,6 @@ pub fn snippets_path() -> String {
     format!("{}\\Snippets", key_path())
 }
 const CLIP2_PATH: &str = "Software\\clip2";
-const RUN_PATH: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
 pub const MOD_ALT: u32 = 1;
 pub const MOD_CONTROL: u32 = 2;
@@ -296,23 +295,6 @@ impl Settings {
             k.set_dword("OverlayPosY", y as u32);
             k.set_dword("OverlayPosCfg", self.overlay_pos_cfg);
         }
-    }
-}
-
-// ---- Start with Windows (spec 16.5) ----
-
-pub fn startup_enabled() -> bool {
-    Key::open(RUN_PATH, false).is_some_and(|k| k.string("clip4").is_some())
-}
-
-pub fn set_startup(on: bool) {
-    let Some(k) = Key::create(RUN_PATH) else { return };
-    if on {
-        if let Ok(exe) = std::env::current_exe() {
-            k.set_string("clip4", &format!("\"{}\"", exe.display()));
-        }
-    } else {
-        k.delete_value("clip4");
     }
 }
 

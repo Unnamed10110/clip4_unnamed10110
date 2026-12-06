@@ -8,6 +8,7 @@ pub mod model;
 pub mod preview;
 pub mod search;
 pub mod snippets_fmt;
+pub mod startup_xml;
 pub mod store;
 pub mod theme;
 pub mod transform;

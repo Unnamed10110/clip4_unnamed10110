@@ -407,6 +407,10 @@ impl Overlay {
                 'U' => Some(Cmd::CleanUrl),
                 'M' => Some(if self.selection_count() >= 2 { Cmd::Merge } else { Cmd::Markdown }),
                 'P' => Some(Cmd::PastePlain),
+                // Only with 2+ selected: with one item the order means nothing, and I / Y then stay
+                // typing, so searching for a word that starts with them keeps working.
+                'I' if self.selection_count() >= 2 => Some(Cmd::PasteReversed),
+                'Y' if self.selection_count() >= 2 => Some(Cmd::PastePlainReversed),
                 'H' => Some(Cmd::HtmlText),
                 'E' => Some(Cmd::EditPaste),
                 'X' => Some(Cmd::EditSave),
